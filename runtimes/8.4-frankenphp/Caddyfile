@@ -15,8 +15,23 @@
 	route {
 		# Dotfiles and PHP inside the asset trees stay unreachable, mirroring
 		# the deny rules in ht.access and ng.inx.
-		@denied path_regexp ^/\.|^/assets/(\.thumbs|snippets/summary|snippets/DocLister|site|lib|js|import|images|files|export|docs)/.+\.php$
+		@denied {
+			path_regexp ^/\.|^/assets/(\.thumbs|snippets/summary|snippets/DocLister|site|lib|js|import|images|files|export|docs)/.+\.php$
+			not path /.well-known/*
+		}
 		respond @denied 404
+
+		# Well-known URIs (RFC 8615) are public, but not PHP, dumps or dotfiles among them.
+		@wellKnownDenied path_regexp (?i)^/\.well-known/(.*/)?\.|^/\.well-known/.*\.((php\d?|phtml|phar|inc)|(sql|sqlite|db|log|bak|old|orig|save|swp|swo|tpl|ini|env|dist|example|yml|yaml|lock|tar)(\.(gz|bz2|xz|zip|tgz))?)$
+		respond @wellKnownDenied 404
+
+		# OAuth discovery documents have no extension: a file is served as JSON.
+		# Without one the CMS answers, as for any path.
+		@oauthDocument {
+			path_regexp ^/\.well-known/oauth-[^.]*$
+			file
+		}
+		header @oauthDocument Content-Type application/json
 
 		# What manager/.htaccess does on Apache: a path under /manager/ that is not a
 		# file goes to the manager's front controller, never to the site's. EvoUI, on
